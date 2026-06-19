@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЗооБокс — Админка</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:#0a0a0a; color:#fff; min-height:100vh;
+  }
+  .login-screen {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100vh; gap:16px; padding:20px;
+  }
+  .login-screen h1 { font-size:22px; }
+  .login-screen input {
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15);
+    color:#fff; padding:12px 16px; border-radius:10px; font-size:15px; width:260px;
+  }
+  .login-screen .error { color:#ef5350; font-size:13px; min-height:18px; }
+  button {
+    background:linear-gradient(135deg,#4fc3f7,#2196f3); border:none; color:#fff;
+    padding:10px 20px; border-radius:10px; font-weight:600; font-size:14px; cursor:pointer;
+  }
+  button.danger { background:linear-gradient(135deg,#ef5350,#c62828); }
+  button.secondary { background:linear-gradient(135deg,#66bb6a,#43a047); }
+  button.small { padding:6px 12px; font-size:12px; }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+
+  #app { display:none; }
+  .topbar {
+    position:sticky; top:0; background:rgba(20,20,30,0.95); backdrop-filter:blur(8px);
+    padding:14px 20px; display:flex; justify-content:space-between; align-items:center;
+    border-bottom:1px solid rgba(255,255,255,0.08); z-index:10;
+  }
+  .topbar h1 { font-size:18px; color:#4fc3f7; }
+  .container { max-width:900px; margin:0 auto; padding:20px; }
+
+  .search-bar { margin-bottom:16px; }
+  .search-bar input {
+    width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+    color:#fff; padding:10px 14px; border-radius:10px; font-size:14px;
+  }
+
+  .user-row {
+    background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08);
+    border-radius:12px; padding:14px 16px; margin-bottom:8px; cursor:pointer;
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    transition:background 0.15s;
+  }
+  .user-row:hover { background:rgba(255,255,255,0.08); }
+  .user-row .name { font-weight:600; }
+  .user-row .id { font-size:11px; color:#777; }
+  .user-row .meta { text-align:right; font-size:12px; color:#aaa; }
+  .user-row .meta .coins { color:#ffd54f; font-weight:600; }
+
+  .empty { text-align:center; color:#888; padding:40px 0; }
+
+  .modal-overlay {
+    display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+    background:rgba(0,0,0,0.85); z-index:1000; justify-content:center; align-items:flex-start;
+    padding:20px; overflow-y:auto;
+  }
+  .modal-overlay.active { display:flex; }
+  .modal {
+    background:#15152a; border-radius:16px; padding:22px; max-width:480px; width:100%;
+    border:1px solid rgba(255,255,255,0.1); margin-top:20px;
+  }
+  .modal h2 { font-size:18px; margin-bottom:4px; color:#4fc3f7; }
+  .modal .sub { font-size:12px; color:#888; margin-bottom:16px; }
+  .field-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .field-row label { font-size:13px; color:#ccc; width:90px; flex-shrink:0; }
+  .field-row input, .field-row select {
+    flex:1; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.15);
+    color:#fff; padding:8px 10px; border-radius:8px; font-size:13px;
+  }
+  .section-label { font-size:13px; font-weight:600; color:#888; margin:18px 0 8px; text-transform:uppercase; letter-spacing:0.5px; }
+  .animal-chip {
+    display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,0.06);
+    border-radius:20px; padding:5px 10px 5px 8px; margin:3px; font-size:12px;
+  }
+  .animal-chip button { padding:2px 7px; font-size:11px; border-radius:10px; }
+  .close-x { cursor:pointer; color:#888; font-size:20px; line-height:1; }
+  .modal-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .toast {
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:rgba(0,0,0,0.9); border:1px solid #4fc3f7; color:#fff; padding:10px 20px;
+    border-radius:10px; display:none; z-index:2000; font-size:13px;
+  }
+  .toast.show { display:block; }
+  .add-animal-row { display:flex; gap:6px; margin-top:8px; }
+  .add-animal-row select { flex:1; }
+</style>
+</head>
+<body>
+
+  <div class="login-screen" id="loginScreen">
+    <h1>🐾 ЗооБокс — Админка</h1>
+    <input type="password" id="passwordInput" placeholder="Пароль" autofocus>
+    <div class="error" id="loginError"></div>
+    <button onclick="login()">Войти</button>
+  </div>
+
+  <div id="app">
+    <div class="topbar">
+      <h1>🐾 ЗооБокс — Игроки</h1>
+      <button class="small" onclick="loadUsers()">🔄 Обновить</button>
+    </div>
+    <div class="container">
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Поиск по имени или ID..." oninput="renderUsers()">
+      </div>
+      <div id="usersList"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const ANIMALS_LIST = ['Утка','Кот','Собака','Кролик','Лиса','Панда'];
+const RARITY_LABELS = { common:'Обычный', uncommon:'Необычный', rare:'Редкий', epic:'Эпический' };
+const RARITY_COLORS = { common:'#8e8e8e', uncommon:'#4caf50', rare:'#2196f3', epic:'#9c27b0' };
+
+let adminPassword = '';
+let allUsers = [];
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timeout);
+  t._timeout = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function adminFetch(url, options = {}) {
+  const resp = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-admin-password': adminPassword,
+      ...(options.headers || {})
+    }
+  });
+  return resp.json();
+}
+
+async function login() {
+  const password = document.getElementById('passwordInput').value;
+  const errorEl = document.getElementById('loginError');
+  errorEl.textContent = '';
+  try {
+    const resp = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password })
+    });
+    const data = await resp.json();
+    if (data.success) {
+      adminPassword = password;
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadUsers();
+    } else {
+      errorEl.textContent = 'Неверный пароль';
+    }
+  } catch (e) {
+    errorEl.textContent = 'Ошибка подключения к серверу';
+  }
+}
+
+document.getElementById('passwordInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') login();
+});
+
+async function loadUsers() {
+  const result = await adminFetch('/api/admin/users');
+  if (result.success) {
+    allUsers = result.users;
+    renderUsers();
+  } else {
+    showToast('❌ ' + (result.error || 'Ошибка загрузки'));
+  }
+}
+
+function renderUsers() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const list = document.getElementById('usersList');
+  const filtered = allUsers.filter(u =>
+    u.username.toLowerCase().includes(search) || u.telegramId.includes(search)
+  );
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty">Игроки не найдены</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(u => `
+    <div class="user-row" onclick="openUser('${u.telegramId}')" style="${u.banned ? 'opacity:0.55;' : ''}">
+      <div>
+        <div class="name">${u.username} ${u.banned ? '<span style="color:#ef5350;font-size:11px;font-weight:700;">🚫 БАН</span>' : ''}</div>
+        <div class="id">ID: ${u.telegramId}</div>
+      </div>
+      <div class="meta">
+        <div class="coins">🪙 ${u.coins}</div>
+        <div>Ур. ${u.level} · 🐾 ${u.animalsCount}/${u.maxAnimals} · ⚡${u.hourlyIncome}/ч</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function openUser(telegramId) {
+  const result = await adminFetch(`/api/admin/users/${telegramId}`);
+  if (!result.success) { showToast('❌ ' + result.error); return; }
+  const u = result.user;
+
+  const animalsHtml = u.animals.length === 0
+    ? '<div style="color:#888;font-size:13px;">Нет животных</div>'
+    : u.animals.map(a => `
+        <span class="animal-chip">
+          ${a.emoji} ${a.name} <span style="color:${RARITY_COLORS[a.rarity]}">${RARITY_LABELS[a.rarity]}</span>
+          <button class="danger small" onclick="removeAnimal('${u.telegramId}','${a.id}')">✕</button>
+        </span>
+      `).join('');
+
+  const rarityOptions = Object.keys(RARITY_LABELS).map(r => `<option value="${r}">${RARITY_LABELS[r]}</option>`).join('');
+  const animalOptions = ANIMALS_LIST.map(a => `<option value="${a}">${a}</option>`).join('');
+
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-top">
+      <div>
+        <h2>${u.username} ${u.banned ? '<span style="color:#ef5350;font-size:13px;font-weight:700;">🚫 ЗАБЛОКИРОВАН</span>' : ''}</h2>
+        <div class="sub">ID: ${u.telegramId} · Последний вход: ${new Date(u.lastLogin).toLocaleString('ru-RU')}</div>
+      </div>
+      <span class="close-x" onclick="closeModal()">✕</span>
+    </div>
+
+    <div class="section-label">Основное</div>
+    <div class="field-row">
+      <label>Баланс</label>
+      <input type="number" id="editCoins" value="${u.coins}">
+      <button class="small" onclick="setBalance('${u.telegramId}')">Сохранить</button>
+    </div>
+    <div class="field-row">
+      <label>Уровень</label>
+      <input type="number" id="editLevel" value="${u.level}" min="1">
+      <button class="small" onclick="setLevel('${u.telegramId}')">Сохранить</button>
+    </div>
+    <div class="field-row">
+      <label>Места</label>
+      <span style="font-size:13px;color:#ccc;">${u.animals.length}/${u.maxAnimals} занято · оплачено слотов: ${u.paidSlots}</span>
+    </div>
+    <div class="field-row">
+      <label>Доход</label>
+      <span style="font-size:13px;color:#ffd54f;">${u.hourlyIncome} монет/час</span>
+    </div>
+
+    <div class="section-label">Животные (${u.animals.length})</div>
+    <div>${animalsHtml}</div>
+    <div class="add-animal-row">
+      <select id="newAnimalName">${animalOptions}</select>
+      <select id="newAnimalRarity">${rarityOptions}</select>
+      <button class="secondary small" onclick="addAnimal('${u.telegramId}')">+ Добавить</button>
+    </div>
+
+    <div class="section-label">Опасная зона</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      ${u.banned
+        ? `<button class="secondary" onclick="toggleBan('${u.telegramId}', false)">✅ Разбанить</button>`
+        : `<button class="danger" onclick="toggleBan('${u.telegramId}', true)">🚫 Забанить</button>`
+      }
+      <button class="danger" onclick="deleteUser('${u.telegramId}','${u.username}')">Удалить игрока навсегда</button>
+    </div>
+  `;
+  document.getElementById('modal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+}
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+async function setBalance(telegramId) {
+  const coins = parseInt(document.getElementById('editCoins').value);
+  if (isNaN(coins) || coins < 0) { showToast('❌ Некорректное значение'); return; }
+  const result = await adminFetch(`/api/admin/users/${telegramId}/balance`, {
+    method: 'POST', body: JSON.stringify({ coins })
+  });
+  if (result.success) {
+    showToast('✅ Баланс обновлён');
+    closeModal();
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+
+async function setLevel(telegramId) {
+  const level = parseInt(document.getElementById('editLevel').value);
+  if (isNaN(level) || level < 1) { showToast('❌ Некорректное значение'); return; }
+  const result = await adminFetch(`/api/admin/users/${telegramId}/level`, {
+    method: 'POST', body: JSON.stringify({ level })
+  });
+  if (result.success) {
+    showToast('✅ Уровень обновлён');
+    closeModal();
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+
+async function addAnimal(telegramId) {
+  const name = document.getElementById('newAnimalName').value;
+  const rarity = document.getElementById('newAnimalRarity').value;
+  const result = await adminFetch(`/api/admin/users/${telegramId}/add-animal`, {
+    method: 'POST', body: JSON.stringify({ name, rarity })
+  });
+  if (result.success) {
+    showToast('✅ Животное добавлено');
+    openUser(telegramId);
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+
+async function removeAnimal(telegramId, animalId) {
+  const result = await adminFetch(`/api/admin/users/${telegramId}/remove-animal`, {
+    method: 'POST', body: JSON.stringify({ animalId })
+  });
+  if (result.success) {
+    showToast('✅ Животное удалено');
+    openUser(telegramId);
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+
+async function toggleBan(telegramId, banned) {
+  const action = banned ? 'забанить' : 'разбанить';
+  if (!confirm(`Вы уверены, что хотите ${action} этого игрока?`)) return;
+  const result = await adminFetch(`/api/admin/users/${telegramId}/ban`, {
+    method: 'POST', body: JSON.stringify({ banned })
+  });
+  if (result.success) {
+    showToast(banned ? '🚫 Игрок забанен' : '✅ Игрок разбанен');
+    openUser(telegramId);
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+
+async function deleteUser(telegramId, username) {
+  if (!confirm(`Удалить игрока "${username}" навсегда? Это нельзя отменить.`)) return;
+  const result = await adminFetch(`/api/admin/users/${telegramId}`, { method: 'DELETE' });
+  if (result.success) {
+    showToast('✅ Игрок удалён');
+    closeModal();
+    loadUsers();
+  } else {
+    showToast('❌ ' + result.error);
+  }
+}
+</script>
+</body>
+</html>

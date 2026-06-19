@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ЗооБокс</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <div class="bg-orb orb1"></div>
+    <div class="bg-orb orb2"></div>
+    <div class="bg-orb orb3"></div>
+    <div class="bg-orb orb4"></div>
+
+    <div class="header">
+        <div class="username" id="username">Игрок</div>
+        <div class="stats">
+            <div class="stat-item"><span class="icon">⭐</span><span class="label">Уровень</span><span class="value" id="level">1</span></div>
+            <div class="stat-item"><span class="icon">📊</span><span class="label">Опыт</span><span class="value" id="expDisplay">0/35</span></div>
+            <div class="stat-item"><span class="icon">🪙</span><span class="label">Монет</span><span class="value" id="coins">1000</span></div>
+            <div class="stat-item"><span class="icon">⏱️</span><span class="label">В час</span><span class="value" id="hourlyIncome">0</span></div>
+        </div>
+        <div class="exp-bar"><div class="exp-bar-fill" id="expBar"></div></div>
+    </div>
+
+    <div class="main-content">
+        <div id="page-home" class="page active">
+            <div class="boxes-grid">
+                <div class="box-card">
+                    <div class="box-emoji">📦</div>
+                    <div class="box-name">Обычная коробка</div>
+                    <div class="box-price">🪙 1000</div>
+                    <button class="btn" onclick="openBox('common')">Открыть</button>
+                </div>
+                <div class="box-card">
+                    <div class="box-emoji">💎</div>
+                    <div class="box-name">Премиум коробка</div>
+                    <div class="box-price">🪙 5000</div>
+                    <button class="btn btn-purple" onclick="openBox('premium')">Открыть</button>
+                </div>
+            </div>
+            <div class="section-title">
+                <span>🐾 Мои звери: <span id="animalCount">0</span></span>
+                <button class="btn btn-secondary btn-small" id="slotBtn" onclick="buySlot()">+1 место</button>
+            </div>
+            <div id="animalsContainer" class="animals-grid"></div>
+            <div id="breedContainer"></div>
+        </div>
+
+        <div id="page-market" class="page">
+            <div class="market-tabs">
+                <button class="market-tab active" data-tab="buy">Купить</button>
+                <button class="market-tab" data-tab="sell">Продать</button>
+                <button class="market-tab" data-tab="my">Мои</button>
+            </div>
+            <div id="marketContent"><div class="empty-state">Выберите вкладку</div></div>
+        </div>
+
+        <div id="page-leaderboard" class="page">
+            <h2 style="text-align:center;margin-bottom:16px;">🏆 Рейтинг</h2>
+            <div id="leaderboardContent"><div class="empty-state">Загрузка...</div></div>
+        </div>
+    </div>
+
+    <div class="tab-bar">
+        <button class="tab-btn active" data-page="home"><span class="tab-icon">🏠</span>Главная</button>
+        <button class="tab-btn" data-page="market"><span class="tab-icon">🏪</span>Рынок</button>
+        <button class="tab-btn" data-page="leaderboard"><span class="tab-icon">🏆</span>Рейтинг</button>
+    </div>
+
+    <div id="modal" class="modal-overlay"><div class="modal" id="modalContent"></div></div>
+    <div id="toast" class="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
